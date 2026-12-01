@@ -5,84 +5,83 @@
 {% endblock %}
 
 {% block content %}
-<div class="content">
-    <button class="tittles" id="login-button">Log in / Sign up</button>
+<button class="tittles" id="login-button">Log in / Sign up</button>
 
-    {% include "partials/login.njk" %}
-    {% include "partials/signup.njk" %}
+{% include "partials/login.njk" %}
+{% include "partials/signup.njk" %}
 
 {% endblock %}
 
-    {% block scripts %}
-    <script>
+{% block scripts %}
+<script>
 
-        const logform = document.getElementById('login-form');
-        const logbutton = document.getElementById('login-button');
+    const logform = document.getElementById('login-form');
+    const logbutton = document.getElementById('login-button');
 
-        const signform = document.getElementById('signup-form');
-        const signbutton = document.getElementById('signup-button');
+    const signform = document.getElementById('signup-form');
+    const signbutton = document.getElementById('signup-button');
 
-        const swapbutton = document.getElementById('login-swap');
+    const swapbutton = document.getElementById('login-swap');
 
-        //hide and show login form as the button is clicked
-        logbutton.addEventListener('click', () => {
-            logform.classList.toggle('hidden');
-        });
-
-
-        //show sign up form once the "sign up" button is clicked
-        signbutton.addEventListener('click', () => {
-            logform.classList.toggle('hidden');
-            signform.classList.toggle('hidden');
-        });
-
-        //go back to sign in form
-        swapbutton.addEventListener('click', () => {
-            signform.classList.toggle('hidden');
-            logform.classList.toggle('hidden');
-        })
-
-        //close the form once "x" button is clicked
-        const closeB = document.querySelectorAll('.close-button');
-        closeB.forEach(button => {
-            button.addEventListener('click', () => {
-                logform.classList.add('hidden');
-                signform.classList.add('hidden');
-
-            })
-        })
-
-        const createB = document.getElementById('create-button');
-
-        createB.addEventListener('click', () => {
-            signform.classList.toggle('hidden');
-        });
+    //hide and show login form as the button is clicked
+    logbutton.addEventListener('click', () => {
+        logform.classList.toggle('hidden');
+    });
 
 
-        //prevent form to submit instead check if log in is correct
-        document.getElementById("login").addEventListener("submit", (event) => {
-            event.preventDefault()
+    //show sign up form once the "sign up" button is clicked
+    signbutton.addEventListener('click', () => {
+        logform.classList.toggle('hidden');
+        signform.classList.toggle('hidden');
+    });
 
-            const formData = new FormData(event.target)
-            const urlEncoded = new URLSearchParams(formData)
-            let ajaxReq = new XMLHttpRequest()
+    //go back to sign in form
+    swapbutton.addEventListener('click', () => {
+        signform.classList.toggle('hidden');
+        logform.classList.toggle('hidden');
+    })
 
-            //display message once password is entered 
-            ajaxReq.addEventListener("load", () => {
-                let res = JSON.parse(ajaxReq.responseText)
-                document.getElementById("message").innerHTML = res.message
-                event.target.reset();
-            })
-
-            //define an end point where we are serving the form
-            ajaxReq.open("POST", "/login")
-
-            //content type will be url encoded
-            ajaxReq.setRequestHeader("Content-Type", "application/x-www-form-urlencoded")
-
-            //headers are set, now set the body
-            ajaxReq.send(urlEncoded)
+    //close the form once "x" button is clicked
+    const closeB = document.querySelectorAll('.close-button');
+    closeB.forEach(button => {
+        button.addEventListener('click', () => {
+            logform.classList.add('hidden');
+            signform.classList.add('hidden');
 
         })
-    </script>
-    {% endblock %}
+    })
+
+    const createB = document.getElementById('create-button');
+
+    createB.addEventListener('click', () => {
+        signform.classList.toggle('hidden');
+    });
+
+
+    //prevent form to submit instead check if log in is correct
+    document.getElementById("login").addEventListener("submit", (event) => {
+        event.preventDefault()
+
+        const formData = new FormData(event.target)
+        const urlEncoded = new URLSearchParams(formData)
+        let ajaxReq = new XMLHttpRequest()
+
+        //display message once password is entered 
+        ajaxReq.addEventListener("load", () => {
+            let res = JSON.parse(ajaxReq.responseText)
+            document.getElementById("message").innerHTML = res.message
+            event.target.reset();
+        })
+
+        //define an end point where we are serving the form
+        ajaxReq.open("POST", "/login")
+
+        //content type will be url encoded
+        ajaxReq.setRequestHeader("Content-Type", "application/x-www-form-urlencoded")
+
+        //headers are set, now set the body
+        ajaxReq.send(urlEncoded)
+
+    })
+</script>
+{% endblock %}

@@ -1,0 +1,47 @@
+<div class="form">
+    <form action="/thanks" method="post" class="upload-files" enctype="multipart/form-data">
+        <table>
+            <caption class="formTitle">
+                <b>Feedback Form<b></caption>
+                    <tr>
+                        <td>
+                            <label for="fname">Name:</label>
+                        </td>
+                        <td><input type="text" name="name" id="fname" required></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="uname">Date of birth:</label>
+                        </td>
+                        <td><input type="date" name="dob" id="dob" required></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="email">Email Address:</label>
+                        </td>
+                        <td><input type="email" name="email" id="email" required></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="phone">Phone Number:</label>
+                        </td>
+                        <td><input type="tel" name="phone" id="phone"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="other-label">Anything that you would like us to know?<label for="request"></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">
+                            <textarea name="comments" rows="10"></textarea>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" class="form-buttons">
+                            <button type="submit">Submit</button>
+                            <button type="reset">Reset</button>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </div>

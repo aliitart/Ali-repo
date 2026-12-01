@@ -48,11 +48,11 @@ app.get("/account", (req, res) => {
 })
 
 app.get('/application', (req, res) => {
-    res.sendFile(path.join(__dirname, 'pages', "application.html"))
+    res.render("application.html");
 })
 
 app.get('/feedback', (req, res) => {
-    res.sendFile(path.join(__dirname, 'pages', "feedback.html"))
+    res.render("feedback.html");
 })
 
 /*
@@ -63,11 +63,11 @@ app.get('/album', (req, res) => {
     const type = req.query.type;
     //redirect user to the different pages containing the photos they requested
     if (type === "groups") {
-        res.sendFile(path.join(__dirname, 'pages', 'groupPhotos.html'));
+        res.render("groupPhotos.html");
     } else if (type === "performances") {
-        res.sendFile(path.join(__dirname, 'pages', 'perfPhotos.html'));
+        res.render("perfPhotos.html");
     } else {
-        res.sendFile(path.join(__dirname, 'pages', 'album.html'));
+        res.render("album.html");
     }
 });
 
@@ -207,7 +207,7 @@ app.post('/thanks', (req, res) => {
         });
     });
     form.on("close", () => {
-        res.sendFile(path.join(__dirname, 'pages', "thanks.html"))
+        res.render("thanks.html");
     });
     form.parse(req);
 });

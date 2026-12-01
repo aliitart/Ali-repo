@@ -1,0 +1,75 @@
+<div class="form">
+    <form action="/submitted" method="post" class="upload-files" id="docs-form" enctype="multipart/form-data">
+        <table>
+            <caption class="formTitle">
+                <b>Recruitment Application Submission<b></caption>
+                    <tr>
+                        <td>
+                            <label for="fname">Name:</label>
+                        </td>
+                        <td><input type="text" name="name" id="fname" required></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="uname">Date of Birth:</label>
+                        </td>
+                        <td><input type="date" name="dob" id="uname" required></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="email">Email Address:</label>
+                        </td>
+                        <td><input type="email" name="email" id="email" required></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="phone">Phone Number:</label>
+                        </td>
+                        <td><input type="tel" name="phone" id="phone"></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <label for="file">Application form:</label>
+                        </td>
+                        <td><input type="file" name="myFile" id="upfile" accept="application/pdf" required></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">
+                            <fieldset>
+                                <legend>How did you hear about Tempo?</legend>
+                                <label for="text">Instagram</label>
+                                <input type="checkbox" name="plan" value="text">
+                                <br> <br>
+                                <label for="email">YouTube</label>
+                                <input type="checkbox" name="sets" value="text">
+                                <br> <br>
+                                <label for="text">Winnipeg Dance Events</label>
+                                <input type="checkbox" name="practice" value="text">
+                                <br> <br>
+                                <label for="email">Friends</label>
+                                <input type="checkbox" name="sm" value="text">
+                                <br> <br>
+                                <label for="email">Other</label>
+                                <input type="checkbox" name="other" value="text">
+                            <br>
+                            </fieldset>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="other-label">If other please specify below:<label for="request"></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">
+                            <textarea name="comments" rows="4"></textarea>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" class="form-buttons">
+                            <button type="submit">Upload</button>
+                            <button type="reset">Reset</button>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </div>
