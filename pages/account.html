@@ -58,29 +58,31 @@
     });
 
 
-    //prevent form to submit instead check if log in is correct
+    //use fetch to prevent form to submit instead check if the log in is correct
     document.getElementById("login").addEventListener("submit", (event) => {
         event.preventDefault()
 
-        const formData = new FormData(event.target)
+        const loginForm = event.currentTarget;
+        const formData = new FormData(loginForm)
         const urlEncoded = new URLSearchParams(formData)
-        let ajaxReq = new XMLHttpRequest()
+        const message = document.getElementById("message");
 
-        //display message once password is entered 
-        ajaxReq.addEventListener("load", () => {
-            let res = JSON.parse(ajaxReq.responseText)
-            document.getElementById("message").innerHTML = res.message
-            event.target.reset();
+        fetch("/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: urlEncoded
         })
-
-        //define an end point where we are serving the form
-        ajaxReq.open("POST", "/login")
-
-        //content type will be url encoded
-        ajaxReq.setRequestHeader("Content-Type", "application/x-www-form-urlencoded")
-
-        //headers are set, now set the body
-        ajaxReq.send(urlEncoded)
+            .then(response => response.json())
+            .then(result => {
+                message.textContent = result.message;
+                loginForm.reset();
+            })
+            .catch(error => {
+                console.error("Login request failed:", error);
+                message.textContent = "Unable to log in. Please try again.";
+            });
 
     })
 </script>

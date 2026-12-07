@@ -33,32 +33,29 @@
 
 {% block scripts %}
 <script>
-    //prevent form from reloading the page, display a message instead
-    document.getElementById("docs-form").addEventListener("submit", (event) => {
+    //prevent form from reloading the page using fetch
+    document.getElementById("docs-form").addEventListener("submit", async (event) => {
         event.preventDefault()
 
-        document.getElementById("message").innerHTML = "";
+        const message = document.getElementById("message");
+        message.textContent = "";
 
         const formData = new FormData(event.target)
-        let ajaxReq = new XMLHttpRequest()
+        try {
+            const response = await fetch("/submitted", {
+                method: "POST",
+                body: formData
+            });
+            const result = await response.json();
+            message.textContent = result.message;
 
-        //display message once form is submitted
-        ajaxReq.addEventListener("load", () => {
-            let res = JSON.parse(ajaxReq.responseText)
-            document.getElementById("message").innerHTML = res.message
-
-            //reset form after submission 
-            if (ajaxReq.status === 200) {
+            if (response.ok) {
                 event.target.reset();
             }
-
-        })
-
-        //define an end point where we are serving the form
-        ajaxReq.open("POST", "/submitted");
-
-        //submit the form contents
-        ajaxReq.send(formData);
+        } catch (error) {
+            console.error("Application submission failed:", error);
+            message.textContent = "Unable to submit the application. Please try again.";
+        }
     });
 </script>
 {% endblock %}

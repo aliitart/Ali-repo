@@ -32,27 +32,56 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use(express.static(path.join(__dirname, "docs")));
 
 /*
-Routing of server pages
+Routing and rendering of server pages
 */
-//route to the different page addresses
+//socials links will be used in: /home
+const socials = [
+    { name: "Instagram", url: "https://www.instagram.com" },
+    { name: "TikTok", url: "https://www.tiktok.com/en/" },
+    { name: "Facebook", url: "https://www.facebook.com" }
+];
+
 app.get("/", (req, res) => {
-    res.render("home.html");
+    res.render("home.html", {
+        activePage: "home",
+        socials
+    });
 });
 
 app.get("/home", (req, res) => {
-    res.render("home.html");
+    res.render("home.html", {
+        activePage: "home",
+        socials
+    });
 })
 
 app.get("/account", (req, res) => {
-    res.render("account.html");
+    res.render("account.html", {
+        activePage: "account"
+    });
 })
 
 app.get('/application', (req, res) => {
-    res.render("application.html");
+    res.render("application.html", {
+        activePage: "application"
+    });
 })
 
 app.get('/feedback', (req, res) => {
-    res.render("feedback.html");
+    res.render("feedback.html", {
+        activePage: "feedback"
+    });
+})
+
+// protected page
+app.get('/profile', (req, res) => {
+    // validate user via cookie
+    // validate user auth
+    // si todo está ok, continuar...
+    // si usuario no existe, redirect
+
+
+    res.render("profile.html");
 })
 
 /*
@@ -63,11 +92,17 @@ app.get('/album', (req, res) => {
     const type = req.query.type;
     //redirect user to the different pages containing the photos they requested
     if (type === "groups") {
-        res.render("groupPhotos.html");
+        res.render("groupPhotos.html", {
+            activePage: "album"
+        });
     } else if (type === "performances") {
-        res.render("perfPhotos.html");
+        res.render("perfPhotos.html", {
+            activePage: "album"
+        });
     } else {
-        res.render("album.html");
+        res.render("album.html", {
+            activePage: "album"
+        });
     }
 });
 
@@ -87,7 +122,7 @@ app.get('/api/getName', (req, res) => {
 
 /*
 Log in handler
-Ajax implementation to prevent page to reload 
+Ajax implementation to prevent page to reload usising Fetch in account and home pages
 */
 //check if login is valid by testing it against a provided password
 app.post('/login', (req, res) => {
@@ -129,8 +164,7 @@ app.get('/public/:filename', (req, res) => {
 
 /*
 Handle form data (application form)
-Ajax implementation to prevent page to reload
-currently saves file only while server is in localhost
+Ajax implementation to prevent page to reload using Fetch in application page
 */
 //fields that are accepted
 const validFields = {
@@ -148,6 +182,8 @@ app.get('/application/form', (req, res) => {
 
 app.post('/submitted', (req, res) => {
     let form = new multiparty.Form({ autoFields: true });
+    let invalidFileType = false;
+
     //check the fields of the form to be uploaded
     form.on("field", (name, value) => {
         Object.keys(validFields).forEach((valid_name) => {
@@ -161,10 +197,7 @@ app.post('/submitted', (req, res) => {
     form.on("part", (part) => {
         console.log(part.headers);
         if (part.headers["content-type"] !== "application/pdf") {
-            res.status(418);
-            res.send(JSON.stringify({
-                message: "Invalid file type, must be PDF"
-            }))
+            invalidFileType = true;
             part.resume();
             return
         }
@@ -173,16 +206,23 @@ app.post('/submitted', (req, res) => {
             return
         }
 
-        const filepath = path.join(__dirname, "docs");
         //save file in docs folder
         part.pipe(fs.createWriteStream(path.join(__dirname, "./docs", part.filename)));
         console.log("File saved");
     });
+
     //send message about submitted form without reloading the page
     form.on("close", () => {
-        res.send(JSON.stringify({
+        if (invalidFileType) {
+            res.status(400).json({
+                message: "Invalid file type, must be PDF"
+            });
+            return;
+        }
+
+        res.json({
             message: "Form submitted successfully"
-        }))
+        });
     });
     //body parser
     form.parse(req);
@@ -196,6 +236,7 @@ const feedbackFields = {
     phone: " "
 };
 
+//once form is submitted, load thanks page
 app.post('/thanks', (req, res) => {
     let form = new multiparty.Form({ autoFields: true });
     //check the fields of the form to be uploaded

@@ -7,6 +7,14 @@
     border-radius: 15px;
 }
 
+#media-button:hover,
+#form-button:hover {
+    color: white;
+    background: #0c6b93;
+    border-color: #0c6b93;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
 .socials {
     display: flex;
     flex-direction: column;
@@ -38,6 +46,7 @@
     color: white;
     background-color: #0c6b93;
     border-radius: 5px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
 .follow {
