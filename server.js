@@ -7,7 +7,7 @@ const cookieParser = require("cookie-parser");
 const mongodb = require("mongodb");
 const mongoose = require("mongoose");
 const expressWs = require("express-ws");
-const { MONGODB, SESSION } = require("./.env");
+const { MONGODB } = require("./.env");
 
 /*
 Connect to database
