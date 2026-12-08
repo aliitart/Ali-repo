@@ -1,3 +1,4 @@
+/* Classes */
 .list ul{
     font-size: 35px;
     font-family: Monospace, Arial;
@@ -12,11 +13,19 @@
 }
 
 .form {
-    width: 100%;
     margin: 20px;
     background-color:#e2ebf2;
 }
 
+.other-label {
+    text-align: center;
+}
+
+.form-buttons {
+    text-align: center;
+}
+
+/* Other selectors */
 table {
     width: 100%;
     margin: auto;
@@ -34,18 +43,10 @@ fieldset { /*checckbox style*/
     border-radius: 10px;
 }
 
-.other-label {
-    text-align: center;
-}
-
 textarea[name="comments"] { 
     display: block;
     border: 3px solid black;
     width: 99%;
-}
-
-.buttons {
-    text-align: center;
 }
 
 button {

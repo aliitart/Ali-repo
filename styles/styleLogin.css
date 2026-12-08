@@ -1,3 +1,17 @@
+/* IDs */
+#login-swap{
+    background-color: #C9E4F7;
+    box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
+}
+
+#login-button:hover {
+    color: white;
+    background: #0c6b93;
+    border-color: #0c6b93;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Classes */
 .form {
     position: relative;
     width: 25%;
@@ -38,6 +52,11 @@
     display: none;
 }
 
+.form-buttons {
+    text-align: center;
+}
+
+/* Other selectors */
 table {
     width: 100%;
     margin: auto;
@@ -47,10 +66,6 @@ table {
 
 td {
     padding: 5px;
-}
-
-.buttons {
-    text-align: center;
 }
 
 button {
@@ -69,16 +84,4 @@ button[type="submit"] {
 button[type="button"] {
     background-color: #F7CDC9;
     box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
-}
-
-#login-swap{
-    background-color: #C9E4F7;
-    box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
-}
-
-#login-button:hover {
-    color: white;
-    background: #0c6b93;
-    border-color: #0c6b93;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }

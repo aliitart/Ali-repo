@@ -1,0 +1,156 @@
+{% extends "layouts/main.njk" %}
+{% block title %}Profile{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="styleProfile.css" />
+{% endblock %}
+
+{% block content %}
+<div class="profile">
+    <section class="profile-banner">
+        <div class="picture">TM</div>
+        <div>
+            <h2>{{ profile.name | default("Tempo Member") }}</h2>
+            <p>{{ profile.role | default("Member") }}</p>
+        </div>
+    </section>
+
+    <div class="profile-container">
+        <section class="info">
+            <h2>Personal Information</h2>
+            <dl>
+                <div>
+                    <dt>Full name</dt>
+                    <dd>{{ profile.name | default("Not provided") }}</dd>
+                </div>
+                <div>
+                    <dt>Email</dt>
+                    <dd>{{ profile.email | default("Not provided") }}</dd>
+                </div>
+                <div>
+                    <dt>Phone</dt>
+                    <dd>{{ profile.phone | default("Not provided") }}</dd>
+                </div>
+                <div>
+                    <dt>Date of birth</dt>
+                    <dd>{{ profile.dateOfBirth | default("Not provided") }}</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="info">
+            <h2>Account Information</h2>
+            <dl>
+                <div>
+                    <dt>Username</dt>
+                    <dd>{{ profile.username | default("Not provided") }}</dd>
+                </div>
+                <div>
+                    <dt>Role</dt>
+                    <dd>{{ profile.role | default("Not provided") }}</dd>
+                </div>
+                <div>
+                    <dt>Member since</dt>
+                    <dd>{{ profile.memberSince | default("Not provided") }}</dd>
+                </div>
+            </dl>
+        </section>
+        <section class="info setlist">
+            <h2>Add Setlist</h2>
+            <p>Use the following form to add potential songs for future performances!</p>
+            <form id="setlist-form" class="setlist-form" action="/setlists" method="post">
+                <label for="song">
+                    Song
+                    <input id="song" name="song" type="text" required>
+                </label>
+                <label for="artist">
+                    Artist
+                    <input id="artist" name="artist" type="text" required>
+                </label>
+                <label for="concept">
+                    Concept
+                    <input id="concept" name="concept" type="text" required>
+                </label>
+                <button id="submit" type="submit">Submit</button>
+            </form>
+            <p id="message"></p>
+        </section>
+
+        <section class="info find-setlist">
+            <h2>Find Setlist</h2>
+            <p>Search in our setlists database by song, artist, or concept.</p>
+            <form id="find-form" class="setlist-form" action="/setlists/search" method="post">
+                <label for="query">
+                    Song, artist, or concept
+                    <input id="query" name="query" type="search" required>
+                </label>
+                <button type="submit">Search</button>
+            </form>
+            <p id="find-message"></p>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    /*
+    Adding Setlist  
+    */
+    //prevent form from reloading the page
+    document.getElementById("setlist-form").addEventListener("submit", (event) => {
+        event.preventDefault()
+
+        const setlistForm = event.currentTarget;
+        const formData = new FormData(setlistForm)
+        const urlEncoded = new URLSearchParams(formData)
+        const message = document.getElementById("find-message");
+
+        fetch("/setlists", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: urlEncoded
+        })
+            .then(response => response.json())
+            .then(result => {
+                message.textContent = result.message;
+                setlistForm.reset();
+            })
+            .catch(error => {
+                console.error("Login request failed:", error);
+                message.textContent = "Unable to retrieve results. Please try again.";
+            });
+    })
+
+    /*
+    Finding in DB  
+    */
+    document.getElementById("find-form").addEventListener("submit", (event) => {
+        event.preventDefault()
+
+            const setlistForm = event.currentTarget;
+            const formData = new FormData(setlistForm)
+            const urlEncoded = new URLSearchParams(formData)
+            const message = document.getElementById("find-message");
+
+            fetch("/setlists/search", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: urlEncoded
+            })
+                .then(response => response.json())
+                .then(result => {
+                    message.textContent = result.message;
+                    setlistForm.reset();
+                })
+                .catch(error => {
+                    console.error("Login request failed:", error);
+                    message.textContent = "Unable to send form. Please try again.";
+                });
+        })
+</script>
+{% endblock %}

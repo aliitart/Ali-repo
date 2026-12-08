@@ -1,18 +1,16 @@
-.banner {
-    display: block;
-    margin: 0 auto;
-    width: fit-content;
-    padding: 0;
-    border: 0;
-    border-radius: 15px;
-}
-
+/* IDs */
 #media-button:hover,
 #form-button:hover {
     color: white;
     background: #0c6b93;
     border-color: #0c6b93;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Classes */
+.banner {
+    margin: 0 auto;
+    width: fit-content;
 }
 
 .socials {
@@ -22,9 +20,7 @@
     text-align: center;
     font-family: Monospace, Arial;
     font-size: 25px;
-    width: auto;
     margin: 20px 50px;
-    position: relative;
     background-color: #acd4f2b8;
     border-radius: 5px;
 }

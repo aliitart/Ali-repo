@@ -1,0 +1,152 @@
+/* Classes */
+.profile {
+    max-width: 1000px;
+    margin: 0 auto;
+    font-family: Poppins, Verdana, sans-serif;
+}
+
+.profile-banner {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 25px;
+    padding: 20px;
+    background-color: #e2ebf2;
+    border-radius: 8px;
+}
+
+.picture {
+    display: flex;
+    width: 80px;
+    height: 80px;
+    flex: 0 0 80px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #73a5cb;
+    color: white;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.profile-banner h2,
+.info h2 {
+    margin: 0 0 12px;
+    color: #0c6b93;
+    font-family: Monospace, Arial, sans-serif;
+}
+
+.profile-banner p,
+.info p {
+    margin: 0;
+    font-size: 18px;
+}
+
+.profile-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.info {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 20px;
+    border: 1px solid #b3d4e2;
+    border-radius: 8px;
+    background-color: white;
+}
+
+.info dl {
+    margin: 0;
+}
+
+.info dl div {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) 2fr;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #e2ebf2;
+}
+
+.info dl div:last-child {
+    border-bottom: 0;
+}
+
+.info dt {
+    font-weight: bold;
+}
+
+.info dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.setlist {
+    grid-column: 1 / -1;
+}
+
+.find-setlist {
+    grid-column: 1 / -1;
+}
+
+#find-message {
+    white-space: pre-line;
+}
+
+.setlist-form {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin: 20px 0;
+    max-width: 700px;
+}
+
+.setlist-form label {
+    display: grid;
+    gap: 6px;
+    font-weight: bold;
+}
+
+.setlist-form input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #73a5cb;
+    border-radius: 4px;
+    font-family: Monospace, Arial;
+}
+
+.setlist-form button {
+    justify-self: start;
+    padding: 10px 16px;
+    border: 2px solid #1885b4;
+    border-radius: 5px;
+    background-color: #c9e4f7;
+    cursor: pointer;
+    font-family: Monospace, Arial;
+}
+
+.setlist-form button:hover {
+    color: white;
+    background-color: #0c6b93;
+    border-radius: 5px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.results {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.results li {
+    padding: 8px 0;
+    border-bottom: 1px solid #e2ebf2;
+}
+
+@media (max-width: 700px) {
+    .profile-container {
+        grid-template-columns: 1fr;
+    }
+}
+

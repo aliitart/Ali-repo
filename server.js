@@ -1,13 +1,40 @@
 const express = require("express");
 const nunjucks = require("nunjucks");
-
-const app = express();
 const path = require("path");
 const fs = require("fs");
 const multiparty = require("multiparty");
+const cookieParser = require("cookie-parser");
+const mongodb = require("mongodb");
+const mongoose = require("mongoose");
+const expressWs = require("express-ws");
+const { MONGODB, SESSION } = require("./.env");
 
+/*
+Connect to database
+*/
+const uri = `mongodb+srv://${MONGODB.user}:${MONGODB.login}@${MONGODB.cluster}/?retryWrites=true&w=majority`;
+const client = new mongodb.MongoClient(uri);
+
+const app = express();
+const session = require("express-session");
 const PORT = process.env.PORT || 3000;
 
+/*
+Register websocket
+*/
+const ws_app = expressWs(app);
+
+/*
+Mongoose schema validation
+*/
+const schema = new mongoose.Schema({
+});
+
+const Validate = mongoose.model("validate", schema);
+
+/*
+Register nunjucks
+*/
 nunjucks.configure([
     path.join(__dirname, "views"),
     path.join(__dirname, "pages")
@@ -17,10 +44,13 @@ nunjucks.configure([
     noCache: true
 });
 
-
+/*
+Middleware
+*/
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.text());
+app.use(cookieParser("secretCookie"));
 
 /*
 Static files
@@ -56,20 +86,26 @@ app.get("/home", (req, res) => {
 })
 
 app.get("/account", (req, res) => {
+    res.cookie("signedCookie", "member1", { signed: true });
+    res.cookie("user", "User");
+
     res.render("account.html", {
-        activePage: "account"
+        activePage: "account",
+        pageTitle: "My Tempo Account"
     });
 })
 
 app.get('/application', (req, res) => {
     res.render("application.html", {
-        activePage: "application"
+        activePage: "application",
+        pageTitle: "Tempo Application"
     });
 })
 
 app.get('/feedback', (req, res) => {
     res.render("feedback.html", {
-        activePage: "feedback"
+        activePage: "feedback",
+        pageTitle: "Feedback"
     });
 })
 
@@ -80,44 +116,17 @@ app.get('/profile', (req, res) => {
     // si todo está ok, continuar...
     // si usuario no existe, redirect
 
-
-    res.render("profile.html");
+    res.render("profile.html", {
+        activePage: "account",
+        pageTitle: "Profile",
+        profile: {}
+    });
 })
 
-/*
-Query parameters
-*/
-//display different kinds of photos based on url
-app.get('/album', (req, res) => {
-    const type = req.query.type;
-    //redirect user to the different pages containing the photos they requested
-    if (type === "groups") {
-        res.render("groupPhotos.html", {
-            activePage: "album"
-        });
-    } else if (type === "performances") {
-        res.render("perfPhotos.html", {
-            activePage: "album"
-        });
-    } else {
-        res.render("album.html", {
-            activePage: "album"
-        });
-    }
-});
-
-/*
-Course website appearance
-*/
-//let image and name be displayed in classroom server
-app.get('/api/getImage', (req, res) => {
-    res.set('Access-Control-Allow-Origin', '*');
-    res.sendFile(path.join(__dirname, "images", "banner.jpeg"));
-});
-
-app.get('/api/getName', (req, res) => {
-    res.set('Access-Control-Allow-Origin', '*');
-    res.json({ name: 'Tempo' });
+app.get("/deleteCookies", (req, res) => {
+    res.clearCookie("user");
+    res.clearCookie("signedCookie");
+    res.redirect("/account")
 });
 
 /*
@@ -128,7 +137,7 @@ Ajax implementation to prevent page to reload usising Fetch in account and home 
 app.post('/login', (req, res) => {
     const password = req.body.psw;
     const validPassword = "123Tempo";
-//show different messages without reloading the page
+    //show different messages without reloading the page
     if (password === validPassword) {
         res.send(JSON.stringify({
             message: "Log in Success "
@@ -139,6 +148,86 @@ app.post('/login', (req, res) => {
         }))
     }
 })
+
+/*
+Write in Database 
+*/
+//write new setlists in database collection as long as they don't exist already
+app.post('/setlists', async (req, res) => {
+    await client.connect();
+    const col = client.db("TempoDanceCrew").collection("setlists");
+
+    const { song, artist, concept } = req.body;
+    const setEntry = { song, artist, concept };
+
+    const set = await col.findOneAndUpdate(
+        setEntry,
+        { $set: setEntry },
+        { upsert: true, returnDocument: "after" }
+    );
+
+    res.json({
+        message: "Form submitted successfully"
+    });
+    console.log(`Added setlist: ${JSON.stringify(set)}`);
+
+});
+
+/*
+Find in Database 
+*/
+app.post('/setlists/search', async (req, res) => {
+    await client.connect();
+    const col = client.db("TempoDanceCrew").collection("setlists");
+
+    const query = (req.body.query);
+    const match = new RegExp(query, "i");
+
+    const cursor = await col.find({
+        $or: [
+            { song: match },
+            { artist: match },
+            { concept: match }
+        ]
+    }).toArray();
+
+    const result = cursor
+        .map(item => `Song: ${item.song} - Artist: ${item.artist} - Concept: ${item.concept}`)
+        .join("\n");
+    const message = result
+        ? `Results retrieved successfully\n${result}`
+        : "No matching setlists found.";
+
+    res.json({
+        message
+    });
+    console.log(`Results:\n${result || "No matching setlists found."}`);
+});
+
+/*
+Query parameters
+*/
+//display different kinds of photos based on url
+app.get('/album', (req, res) => {
+    const type = req.query.type;
+    //redirect user to the different pages containing the photos they requested
+    if (type === "groups") {
+        res.render("groupPhotos.html", {
+            activePage: "album",
+            pageTitle: "Group Photos"
+        });
+    } else if (type === "performances") {
+        res.render("perfPhotos.html", {
+            activePage: "album",
+            pageTitle: "Performances"
+        });
+    } else {
+        res.render("album.html", {
+            activePage: "album",
+            pageTitle: "Media"
+        });
+    }
+});
 
 /*
 Route parameters
@@ -248,7 +337,8 @@ app.post('/thanks', (req, res) => {
         });
     });
     form.on("close", () => {
-        res.render("thanks.html");
+        res.render("thanks.html", {
+        });
     });
     form.parse(req);
 });
@@ -265,6 +355,20 @@ app.use((req, res) => {
 app.use((req, res) => {
     res.status(500).sendFile(__dirname + '/pages/500.html');
 })
+
+/*
+Course website appearance
+*/
+//let image and name be displayed in classroom server
+app.get('/api/getImage', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.sendFile(path.join(__dirname, "images", "banner.jpeg"));
+});
+
+app.get('/api/getName', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.json({ name: 'Tempo' });
+});
 
 /*
 Console

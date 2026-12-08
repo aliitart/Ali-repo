@@ -1,13 +1,6 @@
-.error {
-    position: relative;
-    display: inline-block;
-    width: 100%;
-}
-
 .error img {
     display: block;
     width: 100%;
-    height: auto;
     margin: 10px 0;
 }
 
