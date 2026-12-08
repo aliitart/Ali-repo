@@ -1,31 +1,31 @@
 <div class="form">
-    <form action="/thanks" method="post" class="upload-files" enctype="multipart/form-data">
+    <form id="feedback-form" class="upload-files" action="/thanks" method="post" >
         <table>
             <caption class="formTitle">
                 <b>Feedback Form<b></caption>
                     <tr>
                         <td>
-                            <label for="fname">Name:</label>
+                            <label for="name">Name:</label>
                         </td>
-                        <td><input type="text" name="name" id="fname" required></td>
+                        <td><input name="name" id="name" type="text" required></td>
                     </tr>
                     <tr>
                         <td>
-                            <label for="uname">Date of birth:</label>
+                            <label for="age">Age:</label>
                         </td>
-                        <td><input type="date" name="dob" id="dob" required></td>
+                        <td><input name="age" id="age" type="number" required></td>
                     </tr>
                     <tr>
                         <td>
                             <label for="email">Email Address:</label>
                         </td>
-                        <td><input type="email" name="email" id="email" required></td>
+                        <td><input name="email" id="email" type="email" required></td>
                     </tr>
                     <tr>
                         <td>
                             <label for="phone">Phone Number:</label>
                         </td>
-                        <td><input type="tel" name="phone" id="phone"></td>
+                        <td><input name="phone" id="phone" type="tel"></td>
                     </tr>
                     <tr>
                         <td colspan="3" class="other-label">Anything that you would like us to know?<label for="request"></label>
@@ -33,7 +33,7 @@
                     </tr>
                     <tr>
                         <td colspan="2">
-                            <textarea name="comments" rows="10"></textarea>
+                            <textarea name="comments" rows="10" required></textarea>
                         </td>
                     </tr>
                     <tr>
@@ -45,3 +45,4 @@
                 </table>
             </form>
         </div>
+    <p id="message"></p>

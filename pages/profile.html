@@ -17,7 +17,7 @@
 
     <div class="profile-container">
         <section class="info">
-            <h2>Personal Information</h2>
+            <h2>Personal Details</h2>
             <dl>
                 <div>
                     <dt>Full name</dt>
@@ -30,10 +30,6 @@
                 <div>
                     <dt>Phone</dt>
                     <dd>{{ profile.phone | default("Not provided") }}</dd>
-                </div>
-                <div>
-                    <dt>Date of birth</dt>
-                    <dd>{{ profile.dateOfBirth | default("Not provided") }}</dd>
                 </div>
             </dl>
         </section>
@@ -50,106 +46,87 @@
                     <dd>{{ profile.role | default("Not provided") }}</dd>
                 </div>
                 <div>
-                    <dt>Member since</dt>
+                    <dt>Joined</dt>
                     <dd>{{ profile.memberSince | default("Not provided") }}</dd>
                 </div>
             </dl>
         </section>
-        <section class="info setlist">
-            <h2>Add Setlist</h2>
-            <p>Use the following form to add potential songs for future performances!</p>
-            <form id="setlist-form" class="setlist-form" action="/setlists" method="post">
-                <label for="song">
-                    Song
-                    <input id="song" name="song" type="text" required>
-                </label>
-                <label for="artist">
-                    Artist
-                    <input id="artist" name="artist" type="text" required>
-                </label>
-                <label for="concept">
-                    Concept
-                    <input id="concept" name="concept" type="text" required>
-                </label>
-                <button id="submit" type="submit">Submit</button>
-            </form>
-            <p id="message"></p>
+        <section class="info concept">
+            <h2>Possible Setlists Concepts</h2>
+            <p>Please use only the following concepts when adding or searching:</p>
+            <ul>
+                <li>Upbeat</li>
+                <li>Cute</li>
+                <li>Melodic</li>
+                <li>Energetic</li>
+                <li>Girl Crush</li>
+                <li>Hardcore</li>
+                <li>Fantasy</li>
+            </ul>
+            <p>More will be added in the future!</p>
         </section>
+        {% include "partials/setlistForms.njk" %}
+        {% endblock %}
 
-        <section class="info find-setlist">
-            <h2>Find Setlist</h2>
-            <form id="find-form" class="setlist-form" action="/setlists/search" method="post">
-                <label for="query">
-                    Search in Setlists Database
-                    <input id="query" name="query" type="search" required>
-                </label>
-                <button type="submit">Search</button>
-            </form>
-            <p id="find-message"></p>
-        </section>
-    </div>
-</div>
-{% endblock %}
+        {% block scripts %}
+        <script>
+            /*
+            Adding Setlist  
+            */
+            //prevent form from reloading the page
+            document.getElementById("setlist-form").addEventListener("submit", (event) => {
+                event.preventDefault()
 
-{% block scripts %}
-<script>
-    /*
-    Adding Setlist  
-    */
-    //prevent form from reloading the page
-    document.getElementById("setlist-form").addEventListener("submit", (event) => {
-        event.preventDefault()
+                const setlistForm = event.currentTarget;
+                const formData = new FormData(setlistForm)
+                const urlEncoded = new URLSearchParams(formData)
+                const message = document.getElementById("message");
 
-        const setlistForm = event.currentTarget;
-        const formData = new FormData(setlistForm)
-        const urlEncoded = new URLSearchParams(formData)
-        const message = document.getElementById("message");
-
-        fetch("/setlists", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: urlEncoded
-        })
-            .then(response => response.json())
-            .then(result => {
-                message.textContent = result.message;
-                setlistForm.reset();
-            })
-            .catch(error => {
-                console.error("Setlist submission failed:", error);
-                message.textContent = "Unable to submit the setlist. Please try again.";
-            });
-    })
-
-    /*
-    Finding in DB  
-    */
-    document.getElementById("find-form").addEventListener("submit", (event) => {
-        event.preventDefault()
-
-            const setlistForm = event.currentTarget;
-            const formData = new FormData(setlistForm)
-            const urlEncoded = new URLSearchParams(formData)
-            const findMessage = document.getElementById("find-message");
-
-            fetch("/setlists/search", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded"
-                },
-                body: urlEncoded
-            })
-                .then(response => response.json())
-                .then(result => {
-                    findMessage.textContent = result.findMessage;
-                    setlistForm.reset();
+                fetch("/setlists", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: urlEncoded
                 })
-                .catch(error => {
-                    console.error("Setlist search failed:", error);
-                    findMessage.textContent = "Unable to search setlists. Please try again.";
-                });
-        })
-</script>
-{% endblock %}
+                    .then(response => response.json())
+                    .then(result => {
+                        message.textContent = result.message;
+                        setlistForm.reset();
+                    })
+                    .catch(error => {
+                        console.error("Setlist submission failed:", error);
+                        message.textContent = "Unable to submit the setlist. Please try again.";
+                    });
+            })
+
+            /*
+            Finding in DB  
+            */
+            document.getElementById("find-form").addEventListener("submit", (event) => {
+                event.preventDefault()
+
+                const setlistForm = event.currentTarget;
+                const formData = new FormData(setlistForm)
+                const urlEncoded = new URLSearchParams(formData)
+                const findMessage = document.getElementById("find-message");
+
+                fetch("/setlists/search", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: urlEncoded
+                })
+                    .then(response => response.json())
+                    .then(result => {
+                        findMessage.textContent = result.findMessage;
+                        setlistForm.reset();
+                    })
+                    .catch(error => {
+                        console.error("Setlist search failed:", error);
+                        findMessage.textContent = "Unable to search setlists. Please try again.";
+                    });
+            })
+        </script>
+        {% endblock %}

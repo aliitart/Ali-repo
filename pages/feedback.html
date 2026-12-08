@@ -14,3 +14,36 @@
 </p>
 {% include "partials/feedbackForm.njk" %}
 {% endblock %}
+{% block scripts %}
+<script>
+    /*
+    Adding Feedback   
+    */
+    //prevent form from reloading the page
+    document.getElementById("feedback-form").addEventListener("submit", (event) => {
+        event.preventDefault()
+
+        const setlistForm = event.currentTarget;
+        const formData = new FormData(setlistForm)
+        const urlEncoded = new URLSearchParams(formData)
+        const message = document.getElementById("message");
+
+        fetch("/thanks", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: urlEncoded
+        })
+            .then(response => response.json())
+            .then(result => {
+                message.textContent = result.message;
+                setlistForm.reset();
+            })
+            .catch(error => {
+                console.error("Feedback submission failed:", error);
+                message.textContent = "Unable to submit feedback. Please try again.";
+            });
+    })
+</script>
+{% endblock %}

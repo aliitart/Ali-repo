@@ -1,0 +1,34 @@
+<section class="info setlist">
+            <h2>Add Setlist</h2>
+            <p>Use the following form to add potential songs for future performances!</p>
+            <form id="setlist-form" class="setlist-form" action="/setlists" method="post">
+                <label for="song">
+                    Song
+                    <input name="song" id="song" type="text" required>
+                </label>
+                <label for="artist">
+                    Artist
+                    <input name="artist" id="artist" type="text" required>
+                </label>
+                <label for="concept">
+                    Concept
+                    <input name="concept" id="concept" type="text" required>
+                </label>
+                <button id="submit" type="submit">Submit</button>
+            </form>
+            <p id="message"></p>
+        </section>
+
+        <section class="info find-setlist">
+            <h2>Find Setlist</h2>
+            <form id="find-form" class="setlist-form" action="/setlists/search" method="post">
+                <label for="query">
+                    Search by Song, Artist or Concept
+                    <input name="query" id="query" type="search" required>
+                </label>
+                <button type="submit">Search</button>
+            </form>
+            <p id="find-message"></p>
+        </section>
+    </div>
+</div>

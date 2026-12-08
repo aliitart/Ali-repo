@@ -27,10 +27,30 @@ const ws_app = expressWs(app);
 /*
 Mongoose schema validation
 */
-const schema = new mongoose.Schema({
+//Setlists collection schema validation
+const setSchema = new mongoose.Schema({
+    song: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    artist: {
+        type: String,
+        required: true,
+        trim: true,
+        //only letters allowed
+        match: /^[A-Za-z]+$/
+    },
+    concept: {
+        type: String,
+        required: true,
+        trim: true,
+        //only letters allowed
+        match: /^[A-Za-z]+$/
+    }
 });
 
-const Validate = mongoose.model("validate", schema);
+const SetlistRules = mongoose.model("setlist", setSchema);
 
 /*
 Register nunjucks
@@ -136,7 +156,7 @@ Ajax implementation to prevent page to reload usising Fetch in account and home 
 //check if login is valid by testing it against a provided password
 app.post('/login', (req, res) => {
     const password = req.body.psw;
-    const validPassword = "123Tempo";
+    const validPassword = "123";
     //show different messages without reloading the page
     if (password === validPassword) {
         res.send(JSON.stringify({
@@ -150,7 +170,7 @@ app.post('/login', (req, res) => {
 })
 
 /*
-Write in Database 
+Write in Database Collection Setlists
 */
 //write new setlists in database collection as long as they don't exist already
 app.post('/setlists', async (req, res) => {
@@ -160,9 +180,19 @@ app.post('/setlists', async (req, res) => {
     const { song, artist, concept } = req.body;
     const setEntry = { song, artist, concept };
 
+    //check validation rules
+    const doc = new SetlistRules(setEntry);
+    try {
+        await doc.validate();
+    } catch (err) {
+        return res.json({
+            message: "Invalid. Only letters allowed in artist or concept fields"
+        })
+    }
+    //if validation passes, update DB
     const set = await col.findOneAndUpdate(
-        setEntry,
-        { $set: setEntry },
+        { song: doc.song, artist: doc.artist },
+        { $set: { song: doc.song, artist: doc.artist, concept: doc.concept } },
         { upsert: true, returnDocument: "after" }
     );
 
@@ -174,7 +204,7 @@ app.post('/setlists', async (req, res) => {
 });
 
 /*
-Find in Database 
+Find in Database, Collection Setlists
 */
 //find if user entered keyword exists in database
 app.post('/setlists/search', async (req, res) => {
@@ -184,7 +214,7 @@ app.post('/setlists/search', async (req, res) => {
 
     const query = (req.body.query);
     const cursor = await col.find({
-        $text: {$search: query }
+        $text: { $search: query }
     }).toArray();
 
     //message if no serults match: 
@@ -202,7 +232,39 @@ app.post('/setlists/search', async (req, res) => {
     res.json({
         findMessage: `Results retrieved successfully\n${result}`
     });
-    console.log(`Results: Song: ${result}`);
+    console.log(`Results: ${result}`);
+});
+
+/*
+Write in Database, Collection Feedback 
+*/
+//new feedback document added to database, submit message accordingly
+app.post('/thanks', async (req, res) => {
+    await client.connect();
+    const col = client.db("TempoDanceCrew").collection("feedback");
+
+    const { name, age, email, phone, comments } = req.body;
+    const ageNum = Number(age);
+    try {
+        await col.insertOne({
+            name,
+            age: ageNum,
+            email,
+            phone,
+            comments,
+            submitted: new Date()
+        })
+
+        res.json({
+            message: "Thank you for submitting the form, we will be in contact shortly!"
+        });
+        //uses validation from MongoDB only
+    } catch (err) {
+        console.log("Form not submitted");
+        return res.json({
+            message: "Form not submitted, please check your entries"
+        })
+    }
 });
 
 /*
@@ -315,32 +377,6 @@ app.post('/submitted', (req, res) => {
         });
     });
     //body parser
-    form.parse(req);
-});
-
-//feedback form submission handler
-const feedbackFields = {
-    name: " ",
-    dob: " ",
-    email: " ",
-    phone: " "
-};
-
-//once form is submitted, load thanks page
-app.post('/thanks', (req, res) => {
-    let form = new multiparty.Form({ autoFields: true });
-    //check the fields of the form to be uploaded
-    form.on("fields", (name, value) => {
-        Object.keys(feedbackFields).forEach((valid_name) => {
-            if (valid_name === name) {
-                feedbackFields[valid_name] = value;
-            }
-        });
-    });
-    form.on("close", () => {
-        res.render("thanks.html", {
-        });
-    });
     form.parse(req);
 });
 
