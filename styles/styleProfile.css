@@ -90,7 +90,8 @@
     grid-column: 1 / -1;
 }
 
-#find-message {
+/* read \n from server */
+#find-message { 
     white-space: pre-line;
 }
 

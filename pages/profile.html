@@ -78,10 +78,9 @@
 
         <section class="info find-setlist">
             <h2>Find Setlist</h2>
-            <p>Search in our setlists database by song, artist, or concept.</p>
             <form id="find-form" class="setlist-form" action="/setlists/search" method="post">
                 <label for="query">
-                    Song, artist, or concept
+                    Search in Setlists Database
                     <input id="query" name="query" type="search" required>
                 </label>
                 <button type="submit">Search</button>
@@ -104,7 +103,7 @@
         const setlistForm = event.currentTarget;
         const formData = new FormData(setlistForm)
         const urlEncoded = new URLSearchParams(formData)
-        const message = document.getElementById("find-message");
+        const message = document.getElementById("message");
 
         fetch("/setlists", {
             method: "POST",
@@ -119,8 +118,8 @@
                 setlistForm.reset();
             })
             .catch(error => {
-                console.error("Login request failed:", error);
-                message.textContent = "Unable to retrieve results. Please try again.";
+                console.error("Setlist submission failed:", error);
+                message.textContent = "Unable to submit the setlist. Please try again.";
             });
     })
 
@@ -133,7 +132,7 @@
             const setlistForm = event.currentTarget;
             const formData = new FormData(setlistForm)
             const urlEncoded = new URLSearchParams(formData)
-            const message = document.getElementById("find-message");
+            const findMessage = document.getElementById("find-message");
 
             fetch("/setlists/search", {
                 method: "POST",
@@ -144,12 +143,12 @@
             })
                 .then(response => response.json())
                 .then(result => {
-                    message.textContent = result.message;
+                    findMessage.textContent = result.findMessage;
                     setlistForm.reset();
                 })
                 .catch(error => {
-                    console.error("Login request failed:", error);
-                    message.textContent = "Unable to send form. Please try again.";
+                    console.error("Setlist search failed:", error);
+                    findMessage.textContent = "Unable to search setlists. Please try again.";
                 });
         })
 </script>

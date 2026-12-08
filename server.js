@@ -176,32 +176,33 @@ app.post('/setlists', async (req, res) => {
 /*
 Find in Database 
 */
+//find if user entered keyword exists in database
 app.post('/setlists/search', async (req, res) => {
     await client.connect();
     const col = client.db("TempoDanceCrew").collection("setlists");
+    await col.createIndex({ song: "text", artist: "text", concept: "text" });
 
     const query = (req.body.query);
-    const match = new RegExp(query, "i");
-
     const cursor = await col.find({
-        $or: [
-            { song: match },
-            { artist: match },
-            { concept: match }
-        ]
+        $text: {$search: query }
     }).toArray();
 
-    const result = cursor
-        .map(item => `Song: ${item.song} - Artist: ${item.artist} - Concept: ${item.concept}`)
-        .join("\n");
-    const message = result
-        ? `Results retrieved successfully\n${result}`
-        : "No matching setlists found.";
+    //message if no serults match: 
+    if (cursor.length === 0) {
+        return res.json({
+            findMessage: "No match found"
+        })
+    }
 
+    //message if matching results are found: 
+    let result = "";
+    for (const item of cursor) {
+        result += `\nSong: ${item.song} - Artist: ${item.artist} - Concept: ${item.concept}\n`;
+    }
     res.json({
-        message
+        findMessage: `Results retrieved successfully\n${result}`
     });
-    console.log(`Results:\n${result || "No matching setlists found."}`);
+    console.log(`Results: Song: ${result}`);
 });
 
 /*
