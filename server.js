@@ -102,29 +102,31 @@ const userSchema = new mongoose.Schema({
 }, {
     statics: {
         authenticate(user, pw, cb) {
-            this.findOne({ username: user })
-                .then(function (doc) {
-                    if (!doc) {
-                        console.log("user not found")
-                    res.json({
-                        message: "User not found"
-                    })
+            this.findOne({
+                $or: [
+                    { username: user },
+                    { email: user }
+                ]
+            }).then(function (doc) {
+                if (!doc) {
+                    return cb(null);
                 }
 
-                hash({ password: pw, salt: doc.salt }, function (err, pass, salt, hash) {
-                    if (err) return cb(null);
-                    if (hash === doc.hash) {
+                hash({ password: pw, salt: doc.salt }, function (err, pass, salt, hashed) {
+                    if (err) {
+                        console.error("Password verification failed:", err);
+                        return cb(null);
+                    }
+                    if (hashed === doc.hash) {
                         return cb({
                             username: doc.username,
                             email: doc.email
                         });
                     }
-                    console.log("password did not match");
                     return cb(null);
                 });
-            })
-            .catch(function (err) {
-                console.log("Authentication error", err);
+            }).catch(function (err) {
+                console.error("Authentication error:", err);
                 return cb(null);
             });
         }
@@ -224,20 +226,28 @@ app.get("/login", (req, res) => {
 })
 
 app.post("/login", async (req, res) => {
-    const username = String(req.body.user);
-    const password = String(req.body.psw);
+    const username = String((req.body && req.body.user) || "").trim();
+    const password = String((req.body && req.body.psw) || "");
 
     if (!username || !password) {
-        return res.json({ message: "Invalid username or password " });
+        return res.json({ message: "Username and password are required" });
     }
+
+    try {
+        await mongoose.connect(uri);
+    } catch (err) {
+        console.error("Connection failed ", err);
+        return res.json({ message: "Unable to log in. Please try again." });
+    }
+
     UserRules.authenticate(username, password, function (authUser) {
         if (!authUser) {
             return res.json({ message: "Invalid username or password" });
         }
         req.session.regenerate(function (err) {
             if (err) {
-                console.log("Session not created", err);
-                return res.json({ message: "Unable to log in" })
+                console.error("Session not created:", err);
+                return res.json({ message: "Unable to log in" });
             }
             req.session.user = authUser;
             return res.json({ message: "Login successful" });
@@ -276,25 +286,24 @@ app.get('/signup', (req, res) => {
 });
 
 app.post("/signup", async (req, res) => {
-    if (!req.body.user || !req.body.psw) {
-        return res.json({ message: "Enter both: Username and password" });
+    const username = String((req.body && req.body.user) || "").trim();
+    const email = String((req.body && req.body.email) || "").trim();
+    const password = String((req.body && req.body.psw) || "");
+
+    if (!username || !email || !password) {
+        return res.json({ message: "Username, email, and password are required" });
     }
 
-    const username = String(req.body.user);
-    const email = String(req.body.email);
-    const password = String(req.body.psw);
-
     try {
-        const savedUser = await UserRules.findOne({ username })
+        await mongoose.connect(uri);
+        const savedUser = await UserRules.findOne({ username });
         if (savedUser) {
-            return res.json({
-                message: "Username already exists"
-            })
+            return res.json({ message: "Username already exists" });
         }
   
         hash({ password }, async (err, pass, salt, hashed) => {
             if (err) {
-                console.error("Password hashing failed ", err);
+                console.error("Password hashing failed:", err);
                 return res.json({ message: "Unable to create account" });
             }
 
@@ -307,7 +316,13 @@ app.post("/signup", async (req, res) => {
                 });
                 await newUser.save()
                 
-                req.session.regenerate((err) => {
+                req.session.regenerate((sessionError) => {
+                    if (sessionError) {
+                        console.error("Session creation failed:", sessionError);
+                        return res.json({
+                            message: "Account created, please log in."
+                        });
+                    }
                     req.session.user = {
                         username: newUser.username,
                         email: newUser.email
