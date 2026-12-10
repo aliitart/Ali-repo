@@ -8,7 +8,7 @@
 {% block content %}
 <div class="profile">
     <section class="profile-banner">
-        <div class="picture">TM</div>
+        <div class="picture">TDC</div>
         <div>
             <h2>{{ profile.name | default("Tempo Member") }}</h2>
             <p>{{ profile.role | default("Member") }}</p>
@@ -20,16 +20,12 @@
             <h2>Personal Details</h2>
             <dl>
                 <div>
-                    <dt>Full name</dt>
+                    <dt>Name</dt>
                     <dd>{{ profile.name | default("Not provided") }}</dd>
                 </div>
                 <div>
                     <dt>Email</dt>
                     <dd>{{ profile.email | default("Not provided") }}</dd>
-                </div>
-                <div>
-                    <dt>Phone</dt>
-                    <dd>{{ profile.phone | default("Not provided") }}</dd>
                 </div>
             </dl>
         </section>
