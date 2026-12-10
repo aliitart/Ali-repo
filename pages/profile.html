@@ -66,6 +66,9 @@
             <p>More will be added in the future!</p>
         </section>
         {% include "partials/setlistForms.njk" %}
+        <form method="post" action="/logout">
+            <button type="submit">Log out</button>
+        </form>
         {% endblock %}
 
         {% block scripts %}
