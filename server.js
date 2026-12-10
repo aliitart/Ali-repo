@@ -190,9 +190,9 @@ app.get("/home", (req, res) => {
 })
 
 app.get("/account", (req, res) => {
-    res.cookie("signedCookie", "member1", { signed: true });
-    res.cookie("user", "User");
-
+    if (req.session.user) {
+        return res.redirect("/profile");
+    }
     res.render("account.html", {
         activePage: "account",
         pageTitle: "My Tempo Account"
