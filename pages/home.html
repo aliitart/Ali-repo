@@ -18,10 +18,7 @@
     <br>
 </p>
 
-<button class="tittles" id="login-button">Log in / Sign up</button>
-
-{% include "partials/login.njk" %}
-{% include "partials/signup.njk" %}
+<a class="tittles" id="login-button" href="/account">Log in to your account</a>
 
 <p class="intro">
     <br>
@@ -76,81 +73,4 @@ for loop to iterate over social medias defined in the server
     </ul>
 </div>
 
-{% endblock %}
-
-{% block scripts %}
-<script>
-
-    //declarations
-    const logform = document.getElementById('login-form');
-    const logbutton = document.getElementById('login-button');
-
-    const signform = document.getElementById('signup-form');
-    const signbutton = document.getElementById('signup-button');
-
-    const swapbutton = document.getElementById('login-swap');
-
-    //hide and show login form as the main "log in/ sign up" button is clicked
-    logbutton.addEventListener('click', () => {
-        logform.classList.toggle('hidden');
-    });
-
-
-    //show sign up form once the "sign up" button is clicked
-    signbutton.addEventListener('click', () => {
-        logform.classList.toggle('hidden');
-        signform.classList.toggle('hidden');
-    });
-
-    //go back to sign in form
-    swapbutton.addEventListener('click', () => {
-        signform.classList.toggle('hidden');
-        logform.classList.toggle('hidden');
-    })
-
-    //close the form once "x" button is clicked
-    const closeB = document.querySelectorAll('.close-button');
-    closeB.forEach(button => {
-        button.addEventListener('click', () => {
-            logform.classList.add('hidden');
-            signform.classList.add('hidden');
-
-        })
-    })
-
-    //create account button
-    const createB = document.getElementById('create-button');
-    createB.addEventListener('click', () => {
-        signform.classList.toggle('hidden');
-    });
-
-
-    //prevent form to submit instead check if log in is correct
-    document.getElementById("login").addEventListener("submit", (event) => {
-        event.preventDefault()
-
-        const loginForm = event.currentTarget;
-        const formData = new FormData(loginForm)
-        const urlEncoded = new URLSearchParams(formData)
-        const message = document.getElementById("message");
-
-        fetch("/login", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: urlEncoded
-        })
-            .then(response => response.json())
-            .then(result => {
-                message.textContent = result.message;
-                loginForm.reset();
-            })
-            .catch(error => {
-                console.error("Login request failed:", error);
-                message.textContent = "Unable to log in. Please try again.";
-            });
-
-    })
-</script>
 {% endblock %}

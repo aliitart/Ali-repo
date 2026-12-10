@@ -20,48 +20,29 @@
 {% block scripts %}
 <script>
 
-    const logform = document.getElementById('login-form');
-    const logbutton = document.getElementById('login-button');
+    const loginForm = document.getElementById("login-form");
+    const signupForm = document.getElementById("signup-form");
 
-    const signform = document.getElementById('signup-form');
-    const signbutton = document.getElementById('signup-button');
-
-    const swapbutton = document.getElementById('login-swap');
-
-    //hide and show login form as the button is clicked
-    logbutton.addEventListener('click', () => {
-        logform.classList.toggle('hidden');
+    document.getElementById("login-button").addEventListener("click", () => {
+        loginForm.classList.remove("hidden");
     });
 
-
-    //show sign up form once the "sign up" button is clicked
-    signbutton.addEventListener('click', () => {
-        logform.classList.toggle('hidden');
-        signform.classList.toggle('hidden');
+    document.getElementById("signup-button").addEventListener("click", () => {
+        loginForm.classList.add("hidden");
+        signupForm.classList.remove("hidden");
     });
 
-    //go back to sign in form
-    swapbutton.addEventListener('click', () => {
-        signform.classList.toggle('hidden');
-        logform.classList.toggle('hidden');
-    })
-
-    //close the form once "x" button is clicked
-    const closeB = document.querySelectorAll('.close-button');
-    closeB.forEach(button => {
-        button.addEventListener('click', () => {
-            logform.classList.add('hidden');
-            signform.classList.add('hidden');
-
-        })
-    })
-
-    const createB = document.getElementById('create-button');
-
-    createB.addEventListener('click', () => {
-        signform.classList.toggle('hidden');
+    document.getElementById("login-swap").addEventListener("click", () => {
+        signupForm.classList.add("hidden");
+        loginForm.classList.remove("hidden");
     });
 
+    document.querySelectorAll(".close-button").forEach((button) => {
+        button.addEventListener("click", () => {
+            loginForm.classList.add("hidden");
+            signupForm.classList.add("hidden");
+        });
+    });
 
     //use fetch to prevent form to submit instead check if the log in is correct
     document.getElementById("login").addEventListener("submit", (event) => {
@@ -70,7 +51,7 @@
         const loginForm = event.currentTarget;
         const formData = new FormData(loginForm)
         const urlEncoded = new URLSearchParams(formData)
-        const message = document.getElementById("message");
+        const message = document.getElementById("login-message");
 
         fetch("/login", {
             method: "POST",
@@ -82,13 +63,43 @@
             .then(response => response.json())
             .then(result => {
                 message.textContent = result.message;
-                loginForm.reset();
+                if (result.message === "Login successful") {
+                    window.location.href = "/profile";
+                } else {
+                    loginForm.reset();
+                }
             })
             .catch(error => {
                 console.error("Login request failed:", error);
                 message.textContent = "Unable to log in. Please try again.";
             });
 
+    })
+
+    document.getElementById("signup").addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const signupForm = event.currentTarget;
+        const formData = new FormData(signupForm);
+        const urlEncoded = new URLSearchParams(formData);
+        const message = document.getElementById("signup-message");
+
+        fetch("/signup", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: urlEncoded
+        })
+            .then(response => response.json().then(result => ({ ok: response.ok, result })))
+            .then(({ ok, result }) => {
+                message.textContent = result.message;
+                if (ok) signupForm.reset();
+            })
+            .catch(error => {
+                console.error("Sign up request failed:", error);
+                message.textContent = "Unable to create account. Please try again.";
+            });
     })
 </script>
 {% endblock %}

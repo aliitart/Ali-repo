@@ -7,7 +7,12 @@ const cookieParser = require("cookie-parser");
 const mongodb = require("mongodb");
 const mongoose = require("mongoose");
 const expressWs = require("express-ws");
-const { MONGODB } = require("./.env");
+const session = require("express-session");
+const { MONGODB, SESSION } = require("./.env");
+const hash = require("pbkdf2-password")();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
 
 /*
 Connect to database
@@ -15,14 +20,33 @@ Connect to database
 const uri = `mongodb+srv://${MONGODB.user}:${MONGODB.login}@${MONGODB.cluster}/?retryWrites=true&w=majority`;
 const client = new mongodb.MongoClient(uri);
 
-const app = express();
-const session = require("express-session");
-const PORT = process.env.PORT || 3000;
-
 /*
 Register websocket
 */
 const ws_app = expressWs(app);
+
+/*
+Register nunjucks
+*/
+nunjucks.configure([
+    path.join(__dirname, "views"),
+    path.join(__dirname, "pages")
+], {
+    autoescape: true,
+    express: app,
+    noCache: true
+});
+
+/*
+Middleware
+*/
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(express.text());
+app.use(cookieParser(SESSION.secret));
+app.use(session({
+    secret: SESSION.secret
+}));
 
 /*
 Mongoose schema validation
@@ -53,24 +77,57 @@ const setSchema = new mongoose.Schema({
 const SetlistRules = mongoose.model("setlist", setSchema);
 
 /*
-Register nunjucks
+Mongoose schema validation
 */
-nunjucks.configure([
-    path.join(__dirname, "views"),
-    path.join(__dirname, "pages")
-], {
-    autoescape: true,
-    express: app,
-    noCache: true
+//Users collection schema validation
+const userSchema = new mongoose.Schema({
+    username: {
+        type: String,
+        required: true,
+        trim: true,
+        unique: true
+    },
+    email: {
+        type: String,
+        trim: true
+    },
+    hash: {
+        type: String,
+        required: true
+    },
+    salt: {
+        type: String,
+        required: true
+    }
+}, {
+    statics: {
+        authenticate(user, pw, cb) {
+            this.findOne({ username: user }, function (err, doc) {
+                if (err) return cb(null);
+                if (doc) {
+                    hash({ password: pw, salt: doc.salt }, function (err, pass, salt, hash) {
+                        if (err) return cb(null);
+                        if (hash === doc.hash) {
+                            return cb({
+                                username: doc.username,
+                                email: doc.email
+                            });
+                        } else {
+                            console.log("password did not match");
+                            return cb(null);
+                        }
+                    })
+                } else {
+                    console.log("no user found");
+                    return cb(null);
+                }
+            });
+        }
+    }
+
 });
 
-/*
-Middleware
-*/
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
-app.use(express.text());
-app.use(cookieParser("secretCookie"));
+const UserRules = mongoose.model("user", userSchema);
 
 /*
 Static files
@@ -129,45 +186,103 @@ app.get('/feedback', (req, res) => {
     });
 })
 
-// protected page
-app.get('/profile', (req, res) => {
-    // validate user via cookie
-    // validate user auth
-    // si todo está ok, continuar...
-    // si usuario no existe, redirect
-
-    res.render("profile.html", {
-        activePage: "account",
-        pageTitle: "Profile",
-        profile: {}
-    });
-})
-
+/*
+Cookies
+*/
 app.get("/deleteCookies", (req, res) => {
     res.clearCookie("user");
     res.clearCookie("signedCookie");
     res.redirect("/account")
 });
 
+
 /*
-Log in handler
-Ajax implementation to prevent page to reload usising Fetch in account and home pages
+Authentication
 */
-//check if login is valid by testing it against a provided password
-app.post('/login', (req, res) => {
-    const password = req.body.psw;
-    const validPassword = "123";
-    //show different messages without reloading the page
-    if (password === validPassword) {
-        res.send(JSON.stringify({
-            message: "Log in Success "
-        }))
+function restrict(req, res, next) {
+    if (req.session.user) {
+        next();
     } else {
-        res.send(JSON.stringify({
-            message: "Incorrect Password"
-        }))
+        req.session.error = "Access denied";
+        res.redirect("/account")
     }
+}
+
+/*
+Login handler
+*/
+//login form will be in buttons login inside home and inside account
+app.get("/login", (req, res) => {
+    res.render("login.njk", {
+        activePage: "account",
+        socials
+    });
 })
+
+app.post("/login", (req,res) => {
+    UserRules.authenticate(req.body.user, req.body.psw, function (authUser) {
+        if (authUser) {
+            console.log("Authenticated", authUser);
+            req.session.regenerate(function (err) {
+                if (err) return res.redirect("/account");
+                req.session.user = authUser.user;
+                res.redirect("/profile")
+            });
+        } else {
+            res.redirect("/account")
+        }
+    });
+});
+
+/* 
+Restricted page
+*/
+app.get('/profile', restrict, (req, res) => {
+    res.render("profile.html", {
+        activePage: "account",
+        pageTitle: "Profile",
+        profile: req.session.user
+    });
+})
+
+
+/*
+Logout handler
+*/
+app.post("/logout", (req, res) => {
+    req.session.destroy(() => { res.redirect("/account") })
+});
+
+/*
+Sign up handler
+*/
+//render signup form when signup button is clicked, save new account in database
+app.get('/signup', (req, res) => {
+    res.render("signup.njk", {
+        activePage: "account",
+        pageTitle: "My Tempo Account"
+    });
+});
+
+app.post("/signup", async (req, res) => {
+    await client.connect();
+    const col = client.db("TempoDanceCrew").collection("members");
+
+    const newUser = new UserRules({
+        username,
+        hash: hashed,
+        salt
+    });
+    
+
+    hash({ password: req.body.password }, (err, pass, salt, hashed) => {
+        if (err) throw err;
+        newUser.hash = hashed;
+        newUser.salt = salt;
+
+    });
+    return result = await newUser.save();
+});
 
 /*
 Write in Database Collection Setlists
