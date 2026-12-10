@@ -102,29 +102,33 @@ const userSchema = new mongoose.Schema({
 }, {
     statics: {
         authenticate(user, pw, cb) {
-            this.findOne({ username: user }, function (err, doc) {
-                if (err) return cb(null);
-                if (doc) {
-                    hash({ password: pw, salt: doc.salt }, function (err, pass, salt, hash) {
-                        if (err) return cb(null);
-                        if (hash === doc.hash) {
-                            return cb({
-                                username: doc.username,
-                                email: doc.email
-                            });
-                        } else {
-                            console.log("password did not match");
-                            return cb(null);
-                        }
+            this.findOne({ username: user })
+                .then(function (doc) {
+                    if (!doc) {
+                        console.log("user not found")
+                    res.json({
+                        message: "User not found"
                     })
-                } else {
-                    console.log("no user found");
-                    return cb(null);
                 }
+
+                hash({ password: pw, salt: doc.salt }, function (err, pass, salt, hash) {
+                    if (err) return cb(null);
+                    if (hash === doc.hash) {
+                        return cb({
+                            username: doc.username,
+                            email: doc.email
+                        });
+                    }
+                    console.log("password did not match");
+                    return cb(null);
+                });
+            })
+            .catch(function (err) {
+                console.log("Authentication error", err);
+                return cb(null);
             });
         }
     }
-
 });
 
 const UserRules = mongoose.model("user", userSchema, "members");
