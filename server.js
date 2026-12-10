@@ -99,6 +99,32 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: true
     }
+}, {
+    statics: {
+        authenticate(user, pw, cb) {
+            this.findOne({ username: user }, function (err, doc) {
+                if (err) return cb(null);
+                if (doc) {
+                    hash({ password: pw, salt: doc.salt }, function (err, pass, salt, hash) {
+                        if (err) return cb(null);
+                        if (hash === doc.hash) {
+                            return cb({
+                                username: doc.username,
+                                email: doc.email
+                            });
+                        } else {
+                            console.log("password did not match");
+                            return cb(null);
+                        }
+                    })
+                } else {
+                    console.log("no user found");
+                    return cb(null);
+                }
+            });
+        }
+    }
+
 });
 
 const UserRules = mongoose.model("user", userSchema, "members");
@@ -255,7 +281,8 @@ app.post("/signup", async (req, res) => {
     const password = String(req.body.psw);
 
     try {
-        if (UserRules.findOne({ username })) {
+        const savedUser = await UserRules.findOne({ username })
+        if (savedUser) {
             return res.json({
                 message: "Username already exists"
             })
@@ -268,15 +295,14 @@ app.post("/signup", async (req, res) => {
             }
 
             try {
-                await newUser.validate();
-
-                await members.insertOne({
-                    username: newUser.username,
-                    email: newUser.email,
-                    hash: newUser.hash,
-                    salt: newUser.salt
+                const newUser = new UserRules({
+                    username,
+                    email,
+                    hash: hashed,
+                    salt
                 });
-
+                await newUser.save()
+                
                 req.session.regenerate((err) => {
                     req.session.user = {
                         username: newUser.username,
