@@ -214,16 +214,6 @@ app.get('/feedback', (req, res) => {
 })
 
 /*
-Cookies
-*/
-app.get("/deleteCookies", (req, res) => {
-    res.clearCookie("user");
-    res.clearCookie("signedCookie");
-    res.redirect("/account")
-});
-
-
-/*
 Authentication
 */
 function restrict(req, res, next) {
@@ -271,6 +261,9 @@ app.post("/login", async (req, res) => {
                 return res.json({ message: "Unable to log in" });
             }
             req.session.user = authUser;
+            res.cookie("tempoUser", authUser.username, {
+                signed: true
+            });
             return res.json({ message: "Login successful" });
         });
     });
@@ -295,9 +288,9 @@ app.post("/logout", (req, res) => {
     req.session.destroy((err) => {
         if (err) {
             console.error("Logout failed:", err);
-            return res.status(500).send("Unable to log out");
+            return res.send("Unable to log out");
         }
-        res.clearCookie("connect.sid");
+        res.clearCookie("tempoUser", { path: "/" });
         return res.redirect("/account");
     });
 });
@@ -314,15 +307,15 @@ app.get('/signup', (req, res) => {
 });
 
 app.post("/signup", async (req, res) => {
-    const username = String((req.body && req.body.user) || "").trim();
-    const email = String((req.body && req.body.email) || "").trim();
-    const name = String((req.body && req.body.name) || "").trim();
-    const role = String((req.body && req.body.role) || "").trim();
-    const password = String((req.body && req.body.psw) || "");
+    const username = String((req.body.user))
+    const email = String((req.body.email))
+    const name = String((req.body.name))
+    const role = String((req.body.role))
+    const password = String((req.body.psw));
 
     if (!username || !email || !name || !role || !password) {
-        return res.status(400).json({
-            message: "Username, email, name, role, and password are required"
+        return res.json({
+            message: "All fields are required"
         });
     }
 
@@ -330,13 +323,13 @@ app.post("/signup", async (req, res) => {
         await mongoose.connect(uri);
         const savedUser = await UserRules.findOne({ username });
         if (savedUser) {
-            return res.status(409).json({ message: "Username already exists" });
+            return res.json({ message: "Username already exists" });
         }
   
         hash({ password }, async (err, pass, salt, hashed) => {
             if (err) {
                 console.error("Password hashing failed:", err);
-                return res.status(500).json({ message: "Unable to create account" });
+                return res.json({ message: "Unable to create account" });
             }
 
             try {
@@ -351,12 +344,10 @@ app.post("/signup", async (req, res) => {
                 });
                 await newUser.save()
                 
-                req.session.regenerate((sessionError) => {
-                    if (sessionError) {
-                        console.error("Session creation failed:", sessionError);
-                        return res.status(500).json({
-                            message: "Account created, please log in."
-                        });
+                req.session.regenerate((err) => {
+                    if (err) {
+                        console.error("Session creation failed:", err);
+                        return res.json({ message: "Account created, please log in." });
                     }
                     req.session.user = {
                         username: newUser.username,
@@ -365,22 +356,19 @@ app.post("/signup", async (req, res) => {
                         role: newUser.role,
                         memberSince: newUser.memberSince.toLocaleDateString()
                     };
-                    return res.status(201).json({ message: "Account created successfully" });
+                    res.cookie("tempoUser", newUser.username, {
+                        signed: true
+                    });
+                    return res.json({ message: "Account created successfully" });
                 });
             } catch (err) {
                 console.error("Signup failed:", err);
-                if (err.code === 11000) {
-                    return res.status(409).json({ message: "Username already exists" });
-                }
-                return res.status(500).json({ message: "Unable to create account" });
+                return res.json({ message: "Unable to create account" });
             }
         });
     } catch (err) {
         console.error("Signup failed:", err);
-        if (err.code === 11000) {
-            return res.status(409).json({ message: "Username already exists" });
-        }
-        return res.status(500).json({ message: "Unable to create account" });
+        return res.json({ message: "Unable to create account" });
     }
 });
 
