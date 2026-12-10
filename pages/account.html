@@ -94,7 +94,7 @@
             .then(response => response.json().then(result => ({ ok: response.ok, result })))
             .then(({ ok, result }) => {
                 message.textContent = result.message;
-                if (ok) signupForm.reset();
+                if (ok) window.location.href = "/profile";
             })
             .catch(error => {
                 console.error("Sign up request failed:", error);

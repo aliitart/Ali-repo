@@ -99,35 +99,9 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: true
     }
-}, {
-    statics: {
-        authenticate(user, pw, cb) {
-            this.findOne({ username: user }, function (err, doc) {
-                if (err) return cb(null);
-                if (doc) {
-                    hash({ password: pw, salt: doc.salt }, function (err, pass, salt, hash) {
-                        if (err) return cb(null);
-                        if (hash === doc.hash) {
-                            return cb({
-                                username: doc.username,
-                                email: doc.email
-                            });
-                        } else {
-                            console.log("password did not match");
-                            return cb(null);
-                        }
-                    })
-                } else {
-                    console.log("no user found");
-                    return cb(null);
-                }
-            });
-        }
-    }
-
 });
 
-const UserRules = mongoose.model("user", userSchema);
+const UserRules = mongoose.model("user", userSchema, "members");
 
 /*
 Static files
@@ -219,18 +193,25 @@ app.get("/login", (req, res) => {
     });
 })
 
-app.post("/login", (req,res) => {
-    UserRules.authenticate(req.body.user, req.body.psw, function (authUser) {
-        if (authUser) {
-            console.log("Authenticated", authUser);
-            req.session.regenerate(function (err) {
-                if (err) return res.redirect("/account");
-                req.session.user = authUser.user;
-                res.redirect("/profile")
-            });
-        } else {
-            res.redirect("/account")
+app.post("/login", async (req, res) => {
+    const username = String(req.body.user);
+    const password = String(req.body.psw);
+
+    if (!username || !password) {
+        return res.json({ message: "Invalid username or password " });
+    }
+    UserRules.authenticate(username, password, function (authUser) {
+        if (!authUser) {
+            return res.json({ message: "Invalid username or password" });
         }
+        req.session.regenerate(function (err) {
+            if (err) {
+                console.log("Session not created", err);
+                return res.json({ message: "Unable to log in" })
+            }
+            req.session.user = authUser;
+            return res.json({ message: "Login successful" });
+        });
     });
 });
 
@@ -265,23 +246,53 @@ app.get('/signup', (req, res) => {
 });
 
 app.post("/signup", async (req, res) => {
-    await client.connect();
-    const col = client.db("TempoDanceCrew").collection("members");
+    if (!req.body.user || !req.body.psw) {
+        return res.json({ message: "Enter both: Username and password" });
+    }
 
-    const newUser = new UserRules({
-        username,
-        hash: hashed,
-        salt
-    });
-    
+    const username = String(req.body.user);
+    const email = String(req.body.email);
+    const password = String(req.body.psw);
 
-    hash({ password: req.body.password }, (err, pass, salt, hashed) => {
-        if (err) throw err;
-        newUser.hash = hashed;
-        newUser.salt = salt;
+    try {
+        if (UserRules.findOne({ username })) {
+            return res.json({
+                message: "Username already exists"
+            })
+        }
+  
+        hash({ password }, async (err, pass, salt, hashed) => {
+            if (err) {
+                console.error("Password hashing failed ", err);
+                return res.json({ message: "Unable to create account" });
+            }
 
-    });
-    return result = await newUser.save();
+            try {
+                await newUser.validate();
+
+                await members.insertOne({
+                    username: newUser.username,
+                    email: newUser.email,
+                    hash: newUser.hash,
+                    salt: newUser.salt
+                });
+
+                req.session.regenerate((err) => {
+                    req.session.user = {
+                        username: newUser.username,
+                        email: newUser.email
+                    };
+                    return res.json({ message: "Account created successfully" });
+                });
+            } catch (err) {
+                console.error("Signup failed:", err);
+                return res.json({ message: "Unable to create account" });
+            }
+        });
+    } catch (err) {
+        console.error("Signup failed:", err);
+        return res.json({ message: "Unable to create account" });
+    }
 });
 
 /*
