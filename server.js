@@ -21,11 +21,6 @@ const uri = `mongodb+srv://${MONGODB.user}:${MONGODB.login}@${MONGODB.cluster}/T
 const client = new mongodb.MongoClient(uri);
 
 /*
-Register websocket
-*/
-const ws_app = expressWs(app);
-
-/*
 Register nunjucks
 */
 nunjucks.configure([
@@ -115,22 +110,26 @@ const userSchema = new mongoose.Schema({
     }
 }, {
     statics: {
+        //verify user password with encoded password in database
         authenticate(user, pw, cb) {
             this.findOne({
+                //users can login with username or email
                 $or: [
                     { username: user },
                     { email: user }
                 ]
             }).then(function (doc) {
+                //no matching users found
                 if (!doc) {
                     return cb(null);
                 }
-
+                //hash password using saved salt
                 hash({ password: pw, salt: doc.salt }, function (err, pass, salt, hashed) {
                     if (err) {
                         console.error("Password verification failed:", err);
                         return cb(null);
                     }
+                    //return profile if everything matches
                     if (hashed === doc.hash) {
                         let memberSince = "Not provided";
                         if (doc.memberSince) {
@@ -190,6 +189,7 @@ app.get("/home", (req, res) => {
 })
 
 app.get("/account", (req, res) => {
+    //leave profile page oppen in account if logged in
     if (req.session.user) {
         return res.redirect("/profile");
     }
@@ -225,10 +225,21 @@ function restrict(req, res, next) {
     }
 }
 
+/* 
+Restricted page
+*/
+//protected page uses authentication to log only registered users in
+app.get('/profile', restrict, (req, res) => {
+    res.render("profile.html", {
+        activePage: "account",
+        pageTitle: "Profile",
+        profile: req.session.user
+    });
+})
+
 /*
 Login handler
 */
-//login form will be in buttons login inside home and inside account
 app.get("/login", (req, res) => {
     res.render("login.njk", {
         activePage: "account",
@@ -236,10 +247,12 @@ app.get("/login", (req, res) => {
     });
 })
 
+//verify username and password exists in database
 app.post("/login", async (req, res) => {
-    const username = String((req.body && req.body.user) || "").trim();
-    const password = String((req.body && req.body.psw) || "");
+    const username = String((req.body.user));
+    const password = String((req.body.psw));
 
+    //require both user and password for login
     if (!username || !password) {
         return res.json({ message: "Username and password are required" });
     }
@@ -255,12 +268,14 @@ app.post("/login", async (req, res) => {
         if (!authUser) {
             return res.json({ message: "Invalid username or password" });
         }
+        //generate new login session 
         req.session.regenerate(function (err) {
             if (err) {
                 console.error("Session not created:", err);
                 return res.json({ message: "Unable to log in" });
             }
             req.session.user = authUser;
+            //extra cookie stores current username logged
             res.cookie("tempoUser", authUser.username, {
                 signed: true
             });
@@ -269,28 +284,21 @@ app.post("/login", async (req, res) => {
     });
 });
 
-/* 
-Restricted page
-*/
-app.get('/profile', restrict, (req, res) => {
-    res.render("profile.html", {
-        activePage: "account",
-        pageTitle: "Profile",
-        profile: req.session.user
-    });
-})
-
 
 /*
 Logout handler
 */
+//destroy session and erase cookies upon logout
 app.post("/logout", (req, res) => {
     req.session.destroy((err) => {
         if (err) {
             console.error("Logout failed:", err);
             return res.send("Unable to log out");
         }
+        res.clearCookie("signedCookie", { path: "/" });
+        res.clearCookie("user", { path: "/" });
         res.clearCookie("tempoUser", { path: "/" });
+        res.clearCookie("connect.sid", { path: "/" });
         return res.redirect("/account");
     });
 });
@@ -298,14 +306,13 @@ app.post("/logout", (req, res) => {
 /*
 Sign up handler
 */
-//render signup form when signup button is clicked, save new account in database
 app.get('/signup', (req, res) => {
     res.render("signup.njk", {
         activePage: "account",
         pageTitle: "My Tempo Account"
     });
 });
-
+//create a new account, validating all fields and hashing the password
 app.post("/signup", async (req, res) => {
     const username = String((req.body.user))
     const email = String((req.body.email))
@@ -319,19 +326,21 @@ app.post("/signup", async (req, res) => {
         });
     }
 
+    //prevent duplicate usernames in database
     try {
         await mongoose.connect(uri);
         const savedUser = await UserRules.findOne({ username });
         if (savedUser) {
             return res.json({ message: "Username already exists" });
         }
-  
+
+        //generate new hash and salt for the password
         hash({ password }, async (err, pass, salt, hashed) => {
             if (err) {
                 console.error("Password hashing failed:", err);
                 return res.json({ message: "Unable to create account" });
             }
-
+            //validate entered information against user schema
             try {
                 const newUser = new UserRules({
                     username,
@@ -343,7 +352,8 @@ app.post("/signup", async (req, res) => {
                     salt
                 });
                 await newUser.save()
-                
+
+                //log user into a new session (redirect to profile page)
                 req.session.regenerate((err) => {
                     if (err) {
                         console.error("Session creation failed:", err);
@@ -356,6 +366,7 @@ app.post("/signup", async (req, res) => {
                         role: newUser.role,
                         memberSince: newUser.memberSince.toLocaleDateString()
                     };
+                    //extra cookie stores current username created
                     res.cookie("tempoUser", newUser.username, {
                         signed: true
                     });
